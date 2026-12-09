@@ -13,7 +13,7 @@ reading, set yearly reading goals, and share reviews with a community.
 | [Tailwind CSS](https://tailwindcss.com) | Styling with utility classes and our custom color palette |
 | `next/font` | Loads Playfair Display (headings) and Inter (body text) |
 | [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers) | Free book cover images, looked up by ISBN |
-| Supabase *(later stage)* | User accounts and database |
+| [Supabase](https://supabase.com) | Database (connected); user accounts *(later stage)* |
 | GitHub + Vercel *(later stage)* | Code hosting and deployment |
 
 ## Running the project
@@ -30,6 +30,25 @@ Other commands:
 ```bash
 npm run lint     # checks the code for common mistakes
 npm run build    # builds the production version (what Vercel will run)
+```
+
+## Connecting to Supabase
+
+The homepage bookcase reads its books and shelves from Supabase.
+
+1. Copy `.env.example` to a new file named `.env.local`.
+2. In the Supabase dashboard, copy your **Project URL** and **Publishable key**
+   (Project Settings → API Keys / Data API) into `.env.local`.
+3. Restart `npm run dev`.
+
+`.env.local` is ignored by Git and must never be committed. Never use the
+Supabase **secret** (or `service_role`) key in this project.
+
+Database files:
+
+```
+supabase/migrations/   The database structure (tables, rules, security policies)
+supabase/seed.sql      Starter books and homepage collections
 ```
 
 ## Project structure
@@ -54,21 +73,24 @@ components/             Reusable building blocks
 lib/
   books.js              ⭐ The ONLY place that knows where data comes from
   navigation.js         The list of main sections (used by navbar and footer)
+  supabase/public.js    Read-only, logged-out Supabase connection
 
 data/
-  sampleBooks.js        Temporary sample data (will be replaced by Supabase)
+  sampleBooks.js        Sample data still used by the dashboard cards
 ```
 
 ## How data flows (and why)
 
 ```
-data/sampleBooks.js  →  lib/books.js  →  app/page.js  →  components (props)
-   (fake data)         (get… functions)    (await)        (just display)
+Supabase / sample data  →  lib/books.js  →  app/page.js  →  components (props)
+                         (get… functions)    (await)        (just display)
 ```
 
-Pages never import sample data directly. They call functions like
-`getHomeShelves()` from `lib/books.js`. When we connect Supabase, we only rewrite
-the inside of those functions; the pages and components stay the same.
+`getHomeShelves()` reads from Supabase. The dashboard cards still use sample
+data until user accounts are added. Pages never import data directly. They call
+functions like `getHomeShelves()` from `lib/books.js`. As more data moves to
+Supabase, we only rewrite the inside of those functions; the pages and
+components stay the same.
 
 ## Color palette
 
@@ -88,7 +110,8 @@ Defined in `app/globals.css` and used as Tailwind classes (e.g. `bg-sage-100`, `
 - [ ] Stage 3: My Bookshelf (Want to Read / Reading / Finished)
 - [ ] Stage 4: Reading Goals
 - [ ] Stage 5: Community and Reviews
-- [ ] Stage 6: Supabase authentication and database
+- [x] Supabase database schema, seed data, and homepage bookcase connection
+- [ ] Stage 6: Supabase authentication and personal data
 - [ ] Stage 7: GitHub and Vercel deployment
 
 ---
