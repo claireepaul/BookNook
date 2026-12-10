@@ -108,9 +108,10 @@ export async function saveReview(previousState, formData) {
     message = "Review posted ✓";
   }
 
-  // 4. Refresh this book's cached reviews, so everyone sees the change.
-  //    (updateTag also re-renders this page with the new review.)
+  // 4. Refresh this book's cached reviews and the Community page's list,
+  //    so everyone sees the change. (updateTag also re-renders this page.)
   updateTag(`reviews-${bookId}`);
+  updateTag("recent-reviews");
   return { tone: "info", message, values, saved: true };
 }
 
