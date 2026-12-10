@@ -16,6 +16,13 @@
     • does nothing if it's already on the shelf you picked.
   Moving never creates a second row.
 
+  Finish dates (used by Reading Goals, app/goals): whenever this action
+  puts a book ON the Read shelf, it sets finished_at to today's date
+  (Los Angeles time, see lib/dates.js). Whenever it moves a book OFF Read,
+  it clears finished_at, so the book stops counting toward a goal.
+  Picking Read for a book that's already on Read changes nothing, so it
+  keeps its original finish date.
+
   It returns a small "state" object the buttons use to show a message:
   { tone: "info" | "error", message: "..." }.
 */
@@ -26,6 +33,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseBookId } from "@/lib/books";
 import { isShelf, shelfLabel } from "@/lib/shelves";
+import { todayInReadingTimeZone } from "@/lib/dates";
 
 const GENERIC_ERROR = "Something went wrong while saving. Please try again.";
 
@@ -75,7 +83,7 @@ export async function setShelf(previousState, formData) {
     //     Security, which only allows the logged-in user's own id.
     const { error: insertError } = await supabase
       .from("user_books")
-      .insert({ user_id: userId, book_id: bookId, status: shelf });
+      .insert({ user_id: userId, book_id: bookId, ...shelfChanges(shelf) });
 
     if (insertError?.code === "23505") {
       // "Duplicate": another click added it a split second ago. Move that
@@ -95,16 +103,27 @@ export async function setShelf(previousState, formData) {
   // 4. Show the change: re-render this book page, and make sure
   //    My Bookshelf isn't showing an older copy.
   revalidatePath("/bookshelf");
+  revalidatePath("/goals");
   refresh();
   return { tone: "info", message };
 }
 
-// Change the shelf on the user's existing row for this book.
-// Returns true if exactly that row was updated.
+// The columns to save when a book goes onto `shelf`:
+//   Read            → finished_at = today (it now counts toward that year's goal)
+//   any other shelf → finished_at = null  (it no longer counts)
+function shelfChanges(shelf) {
+  return {
+    status: shelf,
+    finished_at: shelf === "read" ? todayInReadingTimeZone() : null,
+  };
+}
+
+// Change the shelf (and finish date) on the user's existing row for this
+// book. Returns true if exactly that row was updated.
 async function moveBook(supabase, userId, bookId, shelf) {
   const { data, error } = await supabase
     .from("user_books")
-    .update({ status: shelf })
+    .update(shelfChanges(shelf))
     .eq("user_id", userId)
     .eq("book_id", bookId)
     .select("id");
