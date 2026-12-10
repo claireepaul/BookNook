@@ -5,7 +5,9 @@
   Each page's own content is passed in as `children`.
 */
 import { Playfair_Display, Inter } from "next/font/google";
+import { Suspense } from "react";
 import Navbar from "@/components/Navbar";
+import NavAuth, { NavAuthPlaceholder } from "@/components/NavAuth";
 import Footer from "@/components/Footer";
 import "./globals.css";
 
@@ -38,7 +40,23 @@ export default function RootLayout({ children }) {
       className={`${playfair.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
-        <Navbar />
+        {/*
+          NavAuth checks who's logged in, so it's different for each visitor.
+          <Suspense> lets everything else on the page load instantly (and
+          stay cached) while that small part is filled in.
+        */}
+        <Navbar
+          authBar={
+            <Suspense fallback={<NavAuthPlaceholder />}>
+              <NavAuth variant="bar" />
+            </Suspense>
+          }
+          authMenu={
+            <Suspense fallback={null}>
+              <NavAuth variant="menu" />
+            </Suspense>
+          }
+        />
         <main className="flex-1">{children}</main>
         <Footer />
       </body>

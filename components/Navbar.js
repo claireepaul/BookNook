@@ -3,7 +3,8 @@
 
   "use client" is needed because this component responds to the visitor:
   it remembers whether the mobile menu is open (useState) and highlights
-  the page you're on (usePathname).
+  the page you're on (usePathname). The sign-in / account area is a
+  separate server component (components/NavAuth.js).
 */
 "use client";
 
@@ -14,7 +15,12 @@ import Logo from "@/components/Logo";
 import { MenuIcon, CloseIcon } from "@/components/icons";
 import { navLinks } from "@/lib/navigation";
 
-export default function Navbar() {
+/*
+  authBar and authMenu are the sign-in / account buttons. They're built on
+  the SERVER (they need to check the login cookie) and handed to this
+  client component as ready-made pieces, a common Next.js pattern.
+*/
+export default function Navbar({ authBar, authMenu }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -33,15 +39,8 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          {/* Sign-in is for show until Supabase auth is added in a later stage. */}
-          <button
-            type="button"
-            disabled
-            title="Sign in is coming soon"
-            className="hidden rounded-full bg-olive-500 px-4 py-2 text-sm font-medium text-cream shadow-sm disabled:cursor-not-allowed disabled:opacity-90 sm:block"
-          >
-            Sign in
-          </button>
+          {/* Sign in / account buttons (components/NavAuth.js), passed in from app/layout.js */}
+          {authBar}
 
           {/* Mobile menu button: only shown below `md` */}
           <button
@@ -69,6 +68,10 @@ export default function Navbar() {
               />
             </li>
           ))}
+          {/* Clicking any sign-in / account button also closes the menu. */}
+          <li className="mt-2 border-t border-linen pt-3" onClick={() => setMenuOpen(false)}>
+            {authMenu}
+          </li>
         </ul>
       )}
     </header>
