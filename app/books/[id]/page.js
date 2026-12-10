@@ -16,15 +16,20 @@
   filled in on Supabase.
 
   Below the details, the "Your shelf" card (components/books/ShelfPanel.js)
-  lets logged-in readers add the book to a shelf or move it.
+  lets logged-in readers add the book to a shelf or move it. Under the
+  book, the Reviews section (components/books/ReviewsSection.js) shows
+  everyone's reviews, and lets logged-in readers write or edit their own.
 */
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookCover from "@/components/BookCover";
+import ReviewPanel, { ReviewPanelSkeleton } from "@/components/books/ReviewPanel";
+import ReviewsSection, { RatingSummary } from "@/components/books/ReviewsSection";
 import ShelfPanel, { ShelfPanelSkeleton } from "@/components/books/ShelfPanel";
 import { ArrowRightIcon } from "@/components/icons";
 import { getBook, getCatalog, parseBookId } from "@/lib/books";
+import { getBookReviews } from "@/lib/reviews";
 
 /*
   Build every book's page ahead of time (when you run `npm run build`), so
@@ -99,6 +104,9 @@ async function BookDetails({ params }) {
   const book = await getBook(bookId);
   if (!book) notFound();
 
+  // Reviews are a bonus: if they can't load, the book still shows.
+  const reviewSummary = await getBookReviews(bookId).catch(() => null);
+
   // Only the details this book actually has.
   const details = [
     { label: "Published", value: book.publishedYear },
@@ -107,59 +115,73 @@ async function BookDetails({ params }) {
   ].filter((detail) => detail.value != null && detail.value !== "");
 
   return (
-    <article className="mt-6 grid items-start gap-8 sm:mt-8 md:grid-cols-[auto_1fr] md:gap-12">
-      {/* Cover: centered above the text on phones, on the left on wider screens */}
-      <div className="mx-auto w-48 sm:w-56 md:mx-0 lg:w-64">
-        <BookCover book={book} className="w-full" />
-      </div>
+    <>
+      <article className="mt-6 grid items-start gap-8 sm:mt-8 md:grid-cols-[auto_1fr] md:gap-12">
+        {/* Cover: centered above the text on phones, on the left on wider screens */}
+        <div className="mx-auto w-48 sm:w-56 md:mx-0 lg:w-64">
+          <BookCover book={book} className="w-full" />
+        </div>
 
-      <div className="min-w-0">
-        {book.genre && (
-          <p>
-            <span className="sr-only">Genre: </span>
-            <span className="inline-block rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold tracking-wider text-olive-700 uppercase">
-              {book.genre}
-            </span>
-          </p>
-        )}
-
-        <h1 className="mt-4 font-serif text-4xl leading-tight font-semibold break-words text-brown-900 sm:text-5xl">
-          {book.title}
-        </h1>
-        <p className="mt-3 text-lg text-brown-700 sm:text-xl">
-          by <span className="font-medium text-brown-900">{book.author}</span>
-        </p>
-
-        {details.length > 0 && (
-          <dl className="mt-8 grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded-2xl border border-linen bg-cream/70 px-5 py-4 text-sm">
-            {details.map((detail) => (
-              <div key={detail.label} className="contents">
-                <dt className="text-brown-500">{detail.label}</dt>
-                <dd className="font-medium break-words text-brown-900">{detail.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        {/* Add to / move between shelves. It depends on who's visiting, so it
-            has its own <Suspense>: the book above stays pre-built and fast. */}
-        <Suspense fallback={<ShelfPanelSkeleton />}>
-          <ShelfPanel bookId={book.id} />
-        </Suspense>
-
-        {book.description && (
-          <section className="mt-10 max-w-2xl" aria-labelledby="about-heading">
-            <h2 id="about-heading" className="font-serif text-2xl font-semibold text-brown-900">
-              About this book
-            </h2>
-            {/* whitespace-pre-line keeps paragraph breaks from Supabase */}
-            <p className="mt-3 leading-relaxed whitespace-pre-line text-brown-700">
-              {book.description}
+        <div className="min-w-0">
+          {book.genre && (
+            <p>
+              <span className="sr-only">Genre: </span>
+              <span className="inline-block rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold tracking-wider text-olive-700 uppercase">
+                {book.genre}
+              </span>
             </p>
-          </section>
-        )}
-      </div>
-    </article>
+          )}
+
+          <h1 className="mt-4 font-serif text-4xl leading-tight font-semibold break-words text-brown-900 sm:text-5xl">
+            {book.title}
+          </h1>
+          <p className="mt-3 text-lg text-brown-700 sm:text-xl">
+            by <span className="font-medium text-brown-900">{book.author}</span>
+          </p>
+          <RatingSummary summary={reviewSummary} />
+
+          {details.length > 0 && (
+            <dl className="mt-8 grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded-2xl border border-linen bg-cream/70 px-5 py-4 text-sm">
+              {details.map((detail) => (
+                <div key={detail.label} className="contents">
+                  <dt className="text-brown-500">{detail.label}</dt>
+                  <dd className="font-medium break-words text-brown-900">{detail.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {/* Add to / move between shelves. It depends on who's visiting, so it
+              has its own <Suspense>: the book above stays pre-built and fast. */}
+          <Suspense fallback={<ShelfPanelSkeleton />}>
+            <ShelfPanel bookId={book.id} />
+          </Suspense>
+
+          {book.description && (
+            <section className="mt-10 max-w-2xl" aria-labelledby="about-heading">
+              <h2 id="about-heading" className="font-serif text-2xl font-semibold text-brown-900">
+                About this book
+              </h2>
+              {/* whitespace-pre-line keeps paragraph breaks from Supabase */}
+              <p className="mt-3 leading-relaxed whitespace-pre-line text-brown-700">
+                {book.description}
+              </p>
+            </section>
+          )}
+        </div>
+      </article>
+
+      {/* Everyone's reviews. The write-a-review area depends on who's
+          visiting, so it has its own <Suspense>, like the shelf card. */}
+      <ReviewsSection
+        summary={reviewSummary}
+        panel={
+          <Suspense fallback={<ReviewPanelSkeleton />}>
+            <ReviewPanel bookId={book.id} />
+          </Suspense>
+        }
+      />
+    </>
   );
 }
 
