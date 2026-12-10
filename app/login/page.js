@@ -49,7 +49,9 @@ async function LoginContent({ searchParams }) {
     // The email link was opened in a different browser than sign-up
     // (see app/auth/confirm/route.js).
     notice = { tone: "info", text: "Your email is confirmed. Please sign in to continue." };
-  } else if (isProtectedPath(next.split("?")[0]) && params.next) {
+  } else if (params.next && (isProtectedPath(next.split("?")[0]) || next.startsWith("/books/"))) {
+    // Sent here from a members-only page, or from "Sign in to add it to
+    // your shelf" on a book page.
     notice = { tone: "info", text: "Please sign in to continue." };
   }
 

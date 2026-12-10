@@ -15,12 +15,14 @@
   page never shows empty sections. They appear on their own once they're
   filled in on Supabase.
 
-  "Add to my bookshelf" comes in the next stage.
+  Below the details, the "Your shelf" card (components/books/ShelfPanel.js)
+  lets logged-in readers add the book to a shelf or move it.
 */
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookCover from "@/components/BookCover";
+import ShelfPanel, { ShelfPanelSkeleton } from "@/components/books/ShelfPanel";
 import { ArrowRightIcon } from "@/components/icons";
 import { getBook, getCatalog, parseBookId } from "@/lib/books";
 
@@ -138,6 +140,12 @@ async function BookDetails({ params }) {
             ))}
           </dl>
         )}
+
+        {/* Add to / move between shelves. It depends on who's visiting, so it
+            has its own <Suspense>: the book above stays pre-built and fast. */}
+        <Suspense fallback={<ShelfPanelSkeleton />}>
+          <ShelfPanel bookId={book.id} />
+        </Suspense>
 
         {book.description && (
           <section className="mt-10 max-w-2xl" aria-labelledby="about-heading">
