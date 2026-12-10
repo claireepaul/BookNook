@@ -8,6 +8,9 @@
   • Which year? This year by default (Los Angeles time, lib/dates.js), or
     another one from the ← / → links (/goals?year=2025). Anything invalid
     in the address falls back to this year.
+  • Past years are read-only: readers can look back at an old goal and
+    their books, but the form is hidden (app/goals/actions.js also
+    refuses past years on the server).
   • What counts? Books on the Read shelf with a finish date in that year.
     The finish date is set when a book is moved to Read
     (app/books/actions.js), so moving it off Read stops it counting.
@@ -34,6 +37,7 @@ import {
   GOAL_MIN,
   YEAR_MAX,
   YEAR_MIN,
+  canEditGoalYear,
   getBooksFinishedIn,
   getGoal,
   parseGoalYear,
@@ -81,6 +85,8 @@ async function GoalsContent({ searchParams }) {
     getBooksFinishedIn(user.id, year),
   ]);
   const booksRead = finishedBooks.length;
+  // This year and later can be set or changed; past years are history.
+  const editable = canEditGoalYear(year);
 
   return (
     <>
@@ -89,13 +95,35 @@ async function GoalsContent({ searchParams }) {
       {goal ? (
         <div className="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr]">
           <div className="rounded-3xl border border-linen bg-white/70 p-6 shadow-[0_8px_24px_-12px_rgb(61_42_28/0.25)] sm:p-8">
-            <GoalProgress year={year} targetBooks={goal.targetBooks} booksRead={booksRead} />
+            <GoalProgress
+              year={year}
+              targetBooks={goal.targetBooks}
+              booksRead={booksRead}
+              past={!editable}
+            />
           </div>
-          <div className="rounded-3xl border border-linen bg-cream/70 p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-semibold text-brown-900">Change your goal</h2>
-            <p className="mt-1 mb-5 text-sm text-brown-700">Aim higher, or give yourself a break.</p>
-            <GoalForm key={year} year={year} current={goal.targetBooks} min={GOAL_MIN} max={GOAL_MAX} />
-          </div>
+          {editable ? (
+            <div className="rounded-3xl border border-linen bg-cream/70 p-6 sm:p-8">
+              <h2 className="font-serif text-xl font-semibold text-brown-900">Change your goal</h2>
+              <p className="mt-1 mb-5 text-sm text-brown-700">Aim higher, or give yourself a break.</p>
+              <GoalForm key={year} year={year} current={goal.targetBooks} min={GOAL_MIN} max={GOAL_MAX} />
+            </div>
+          ) : (
+            <PastYearNote year={year} />
+          )}
+        </div>
+      ) : !editable ? (
+        <div className="mx-auto mt-8 max-w-md rounded-3xl border border-linen bg-cream/70 px-6 py-10 text-center sm:px-8">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sage-100 text-olive-700">
+            <TargetIcon className="h-7 w-7" />
+          </span>
+          <h2 className="mt-5 font-serif text-2xl font-semibold text-brown-900">
+            No goal was set for {year}
+          </h2>
+          <p className="mt-2 leading-relaxed text-brown-700">
+            {year} is in the past, so its goal can&apos;t be created or changed. You can still look
+            back at the books you finished that year below.
+          </p>
         </div>
       ) : (
         <div className="mx-auto mt-8 max-w-md rounded-3xl border border-linen bg-cream/70 px-6 py-10 sm:px-8">
@@ -149,6 +177,19 @@ async function GoalsContent({ searchParams }) {
         )}
       </section>
     </>
+  );
+}
+
+/** Shown instead of the form when looking back at a past year's goal. */
+function PastYearNote({ year }) {
+  return (
+    <div className="rounded-3xl border border-linen bg-cream/70 p-6 sm:p-8">
+      <h2 className="font-serif text-xl font-semibold text-brown-900">A look back at {year}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-brown-700">
+        {year} is in the past, so this goal can&apos;t be changed. It stays here so you can
+        look back on how your reading year went.
+      </p>
+    </div>
   );
 }
 

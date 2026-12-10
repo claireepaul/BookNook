@@ -2,16 +2,19 @@
   components/goals/GoalProgress.js — the progress ring on /goals:
   "3 of 24 books · 12%".
 
-  It uses the same ring design as the homepage's ReadingGoalCard (which
-  stays unchanged, on sample data). The ring is a circle's outline with
+  It uses the same ring design as the homepage's ReadingGoalCard, which
+  shows the same real goal in a smaller card. The ring is a circle's outline with
   part of it hidden: strokeDashoffset hides the part of the goal that
   isn't done yet.
+
+  For a past year (`past`), the text looks back instead of cheering the
+  reader on: "You read 9 of 12 books in 2025."
 */
 
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export default function GoalProgress({ year, targetBooks, booksRead }) {
+export default function GoalProgress({ year, targetBooks, booksRead, past = false }) {
   const progress = Math.min(booksRead / targetBooks, 1);
   const booksLeft = Math.max(targetBooks - booksRead, 0);
   // Round DOWN, so 199 of 200 shows 99%, not 100%.
@@ -56,15 +59,30 @@ export default function GoalProgress({ year, targetBooks, booksRead }) {
         <p className="text-xs font-semibold tracking-[0.18em] text-sage-700 uppercase">
           {year} Reading Goal
         </p>
-        <p className="font-serif text-2xl font-semibold text-brown-900">
-          {booksLeft === 0 ? "You reached your goal! 🎉" : `${percent}% there!`}
-        </p>
-        <p className="leading-relaxed text-brown-700">
-          {booksRead} of {targetBooks} {plural(targetBooks)} read.{" "}
-          {booksLeft === 0
-            ? "Every book from here is a bonus."
-            : `Just ${booksLeft} more ${plural(booksLeft)} to reach your ${year} goal.`}
-        </p>
+        {past ? (
+          <>
+            <p className="font-serif text-2xl font-semibold text-brown-900">
+              {booksLeft === 0 ? "Goal reached 🎉" : `${percent}% of your goal`}
+            </p>
+            <p className="leading-relaxed text-brown-700">
+              {booksRead > targetBooks
+                ? `You read ${booksRead} ${plural(booksRead)} in ${year}, beating your goal of ${targetBooks}.`
+                : `You read ${booksRead} of ${targetBooks} ${plural(targetBooks)} in ${year}.`}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="font-serif text-2xl font-semibold text-brown-900">
+              {booksLeft === 0 ? "You reached your goal! 🎉" : `${percent}% there!`}
+            </p>
+            <p className="leading-relaxed text-brown-700">
+              {booksRead} of {targetBooks} {plural(targetBooks)} read.{" "}
+              {booksLeft === 0
+                ? "Every book from here is a bonus."
+                : `Just ${booksLeft} more ${plural(booksLeft)} to reach your ${year} goal.`}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

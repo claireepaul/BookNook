@@ -7,6 +7,11 @@
   means Row Level Security only lets this user create or change their OWN
   goals.
 
+  Past years are read-only: goals can only be created or changed for this
+  year (Los Angeles time) and future years. That's checked HERE, on the
+  server, so a request sent directly (not from the page) can't change a
+  past year either.
+
   Each user can have only ONE goal per year (a database rule: unique
   user_id + year). So this action:
     • creates the goal if there isn't one for that year yet,
@@ -22,7 +27,13 @@
 import { redirect } from "next/navigation";
 import { refresh, revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { GOAL_MAX, GOAL_MIN, parseGoalTarget, parseGoalYear } from "@/lib/goals";
+import {
+  GOAL_MAX,
+  GOAL_MIN,
+  canEditGoalYear,
+  parseGoalTarget,
+  parseGoalYear,
+} from "@/lib/goals";
 
 const GENERIC_ERROR = "Something went wrong while saving your goal. Please try again.";
 
@@ -35,6 +46,10 @@ export async function saveGoal(previousState, formData) {
 
   if (!year) {
     return { tone: "error", message: "That year didn't look right. Please reload the page and try again.", values };
+  }
+  if (!canEditGoalYear(year)) {
+    // Past years are history: nothing is read or written for them.
+    return { tone: "error", message: `Goals for past years (like ${year}) can't be created or changed.`, values };
   }
   if (!target) {
     return {

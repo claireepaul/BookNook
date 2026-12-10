@@ -7,27 +7,31 @@
 
   It never imports sample data directly, which is what lets us switch to
   Supabase later by changing lib/books.js only.
+
+  The reading-goal card is the reader's own, real goal: it depends on who
+  is visiting, so it loads in its own <Suspense> (HomeGoalCard.js) while
+  the rest of the page stays pre-built.
 */
+import { Suspense } from "react";
 import Link from "next/link";
 import Bookshelf from "@/components/Bookshelf";
 import CurrentlyReadingCard from "@/components/home/CurrentlyReadingCard";
-import ReadingGoalCard from "@/components/home/ReadingGoalCard";
+import HomeGoalCard from "@/components/home/HomeGoalCard";
+import { ReadingGoalCardSkeleton } from "@/components/home/ReadingGoalCard";
 import RecentReviewsCard from "@/components/home/RecentReviewsCard";
 import FeatureCards from "@/components/home/FeatureCards";
 import { LeafIcon } from "@/components/icons";
 import {
   getHomeShelves,
   getCurrentlyReading,
-  getReadingGoal,
   getRecentReviews,
 } from "@/lib/books";
 
 export default async function HomePage() {
-  // Promise.all loads all four pieces of data at the same time.
-  const [shelves, currentlyReading, readingGoal, recentReviews] = await Promise.all([
+  // Promise.all loads all three pieces of data at the same time.
+  const [shelves, currentlyReading, recentReviews] = await Promise.all([
     getHomeShelves(),
     getCurrentlyReading(),
-    getReadingGoal(),
     getRecentReviews(),
   ]);
 
@@ -89,11 +93,13 @@ export default async function HomePage() {
           <SectionHeading
             eyebrow="Your Reading Nook"
             title="Welcome back, reader"
-            text="A quick look at your reading life. (Sample data for now: your own progress will appear here once accounts are added.)"
+            text="A quick look at your reading life. (Your reading goal is your own; the other two cards still show sample data for now.)"
           />
           <div className="mt-10 grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
             <CurrentlyReadingCard reading={currentlyReading} />
-            <ReadingGoalCard goal={readingGoal} />
+            <Suspense fallback={<ReadingGoalCardSkeleton />}>
+              <HomeGoalCard />
+            </Suspense>
             <RecentReviewsCard reviews={recentReviews} className="md:col-span-2 lg:col-span-1" />
           </div>
         </div>
